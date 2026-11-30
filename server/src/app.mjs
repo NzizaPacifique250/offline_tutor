@@ -58,7 +58,10 @@ export function createApp(pool) {
     if (!res.headersSent) next();
   };
 
-  app.get('/health', (_req, res) => res.json({ ok: true }));
+  app.get('/health', route(async (_req, res) => {
+    await pool.query('select 1');
+    res.json({ ok: true });
+  }));
 
   app.post('/auth/signup', route(async (req, res) => {
     const { email, password, fullName, requestedRole } = req.body ?? {};

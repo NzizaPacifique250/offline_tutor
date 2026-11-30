@@ -18,3 +18,11 @@ Do not put database URLs or exports in the repository. Take a source backup and 
 ## Verification
 
 `npm test` uses PGlite to exercise sign-in, duplicate-safe sync, and ownership checks. The tablet and portal must also be tested against a deployed API and a migrated copy of the database before release.
+
+## Render deployment
+
+Create a PostgreSQL database and a Node web service from the `backend-express-migration` branch of `offline_tutor`. Set the service **Root Directory** to `server`, **Build Command** to `npm ci`, **Start Command** to `npm start`, and **Health Check Path** to `/health`. Set `DATABASE_URL` in the service environment to the database's internal connection string. Render supplies `PORT`; the server listens on `0.0.0.0`.
+
+Before pointing the portal at this API, run `npm run migrate` against the new database. If carrying over the Supabase data, run the one-time `npm run import` from a trusted machine with both database URLs set, after verifying the target is empty. Do not add `SOURCE_DATABASE_URL` to the long-running web service. Compare the reported counts with the source, then set `CLEVO_API_URL` on the portal deployment to the API's public HTTPS URL and redeploy the portal. A push to this branch alone does not update a portal deployment configured for another branch.
+
+Check `https://<api-host>/health` for `{"ok":true}`. Then sign in to the portal with an imported staff account and verify the dashboard, users, classes, content, and activity pages. A database connection failure makes `/health` return a server error, so Render will not mark the API healthy.
