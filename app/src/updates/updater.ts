@@ -1,6 +1,6 @@
 /**
  * Checking the server for lesson updates and installing them. The server
- * side is an interface (sync/supabase.ts implements it), so this is tested
+ * side is an interface (sync/api.ts implements it), so this is tested
  * without a network. A tablet with no internet, or the offline-only build,
  * simply finds nothing; studying never waits for it.
  */

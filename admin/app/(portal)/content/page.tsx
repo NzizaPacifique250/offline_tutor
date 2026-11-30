@@ -42,7 +42,7 @@ const ERRORS: Record<string, string> = {
   "bad-unit": "The unit in the file must be a whole number.",
   "not-newer":
     "That version is not newer than the unit's latest release. Raise the version in the unit's package.json, export it again and publish the new file.",
-  setup: "Releases need migration 0006: run supabase/migrations/0006_lesson_updates.sql in the Supabase SQL Editor.",
+  setup: "Lesson releases need the API database migration in server/sql/001_initial.sql.",
   "publish-failed": "The release was not published. Try again.",
   "change-failed": "The release was not changed. Try again.",
 };
@@ -53,14 +53,14 @@ type Props = { searchParams: Promise<{ notice?: string; error?: string }> };
 
 export default async function ContentPage({ searchParams }: Props) {
   const { notice: noticeCode, error: errorCode } = await searchParams;
-  const supabase = await getClient();
+  const api = await getClient();
   // The queries start together with the admin check, not after it.
   const [, releases, devices, people] = await Promise.all([
     // Publishing lessons is for admins; a teacher is sent to the overview.
     requireAdmin(),
-    rows<ContentRelease>(supabase.from("content_releases").select(COLUMNS).order("published_at", { ascending: false })),
-    rows<Device>(supabase.from("devices").select("*").order("last_sync_at", { ascending: false })),
-    rows<Pick<Profile, "id" | "full_name" | "learner_code">>(supabase.from("profiles").select("id, full_name, learner_code")),
+    rows<ContentRelease>(api.from("content_releases").select(COLUMNS).order("published_at", { ascending: false })),
+    rows<Device>(api.from("devices").select("*").order("last_sync_at", { ascending: false })),
+    rows<Pick<Profile, "id" | "full_name" | "learner_code">>(api.from("profiles").select("id, full_name, learner_code")),
   ]);
   const problem = firstProblem(releases, devices, people);
   const notice = noticeCode ? (NOTICES[noticeCode] ?? null) : null;

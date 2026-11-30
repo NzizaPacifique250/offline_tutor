@@ -33,8 +33,8 @@ function teacher(formData: FormData): string | null {
 // Admins only; the database checks again, and checks that a class's teacher
 // is a teacher or an admin and that its members are students.
 export async function createClass(formData: FormData) {
-  const { supabase } = await requireAdmin();
-  const { data, error } = await supabase
+  const { api } = await requireAdmin();
+  const { data, error } = await api
     .from("classes")
     .insert({ name: name(formData), teacher_id: teacher(formData) })
     .select("id")
@@ -47,9 +47,9 @@ export async function createClass(formData: FormData) {
 }
 
 export async function updateClass(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { api } = await requireAdmin();
   const classId = id(formData, "class_id");
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from("classes")
     .update({ name: name(formData), teacher_id: teacher(formData) })
     .eq("id", classId)
@@ -62,9 +62,9 @@ export async function updateClass(formData: FormData) {
 }
 
 export async function deleteClass(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { api } = await requireAdmin();
   const classId = id(formData, "class_id");
-  const { data, error } = await supabase.from("classes").delete().eq("id", classId).select("id");
+  const { data, error } = await api.from("classes").delete().eq("id", classId).select("id");
   if (error || !data?.length) {
     console.error("delete class failed:", error?.message ?? "no row deleted");
     back({ error: "delete-failed" });
@@ -73,10 +73,10 @@ export async function deleteClass(formData: FormData) {
 }
 
 export async function addStudent(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { api } = await requireAdmin();
   const classId = id(formData, "class_id");
   const studentId = id(formData, "student_id");
-  const { error } = await supabase.from("class_members").insert({ class_id: classId, student_id: studentId });
+  const { error } = await api.from("class_members").insert({ class_id: classId, student_id: studentId });
   if (error) {
     console.error("add student failed:", error.message);
     back({ error: error.code === "23505" ? "already-member" : "add-failed", class: classId });
@@ -85,10 +85,10 @@ export async function addStudent(formData: FormData) {
 }
 
 export async function removeStudent(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { api } = await requireAdmin();
   const classId = id(formData, "class_id");
   const studentId = id(formData, "student_id");
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from("class_members")
     .delete()
     .eq("class_id", classId)

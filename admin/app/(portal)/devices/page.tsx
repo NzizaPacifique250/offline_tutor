@@ -12,13 +12,13 @@ import { syncStatus, timeAgo } from "@/lib/stats";
 import type { Device, Profile } from "@/lib/types";
 
 export default async function DevicesPage() {
-  const supabase = await getClient();
+  const api = await getClient();
   // The queries start together with the staff check, not after it.
   const [, devices, profiles] = await Promise.all([
     // Tablets are for admins; a teacher is sent to the overview.
     requireAdmin(),
-    rows<Device>(supabase.from("devices").select("*").order("last_sync_at", { ascending: false })),
-    rows<Pick<Profile, "id" | "learner_code">>(supabase.from("profiles").select("id, learner_code")),
+    rows<Device>(api.from("devices").select("*").order("last_sync_at", { ascending: false })),
+    rows<Pick<Profile, "id" | "learner_code">>(api.from("profiles").select("id, learner_code")),
   ]);
   const codeById = new Map(profiles.data.map((p) => [p.id, p.learner_code]));
   const recent = devices.data.filter((d) => syncStatus(d.last_sync_at).recent).length;

@@ -1,6 +1,6 @@
 /**
  * The sync engine: copies each account's learner records from this tablet's
- * SQLite to Supabase when there is a connection.
+ * SQLite to the server when there is a connection.
  *
  * The tablet stays the source of truth and never waits for the network.
  * Rows are upserted by (device_id, local_id), so a row sent twice changes
@@ -11,7 +11,7 @@
  * learner code. Any failure leaves the marks where they were, so the next
  * run sends the same rows again.
  *
- * The remote side is an interface (sync/supabase.ts implements it).
+ * The remote side is an interface (sync/api.ts implements it).
  */
 
 import { getMark, listAccounts, recordSync, setMark, setRefreshToken, type Account } from '../account/store';
@@ -36,7 +36,7 @@ export function isoUtc(sqlite: unknown): string {
 
 type Mapper = (r: Record<string, unknown>) => Record<string, unknown>;
 
-/** The append-only tables, in the order they are sent, and how a row maps to Supabase. */
+/** The append-only tables, in the order they are sent, and how a row maps to the server. */
 const EVENT_TABLES: { table: string; columns: string; map: Mapper }[] = [
   {
     table: 'sessions',
@@ -91,6 +91,16 @@ const EVENT_TABLES: { table: string; columns: string; map: Mapper }[] = [
         created_at: isoUtc(r.created_at),
       };
     },
+  },
+  {
+    table: 'inaccurate_flags',
+    columns: 'id, learner_code, guidance_event_id, reason, note, created_at',
+    map: r => ({
+      guidance_local_id: Number(r.guidance_event_id),
+      reason: r.reason,
+      note: r.note,
+      created_at: isoUtc(r.created_at),
+    }),
   },
 ];
 

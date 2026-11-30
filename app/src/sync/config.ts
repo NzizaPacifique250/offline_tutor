@@ -1,12 +1,8 @@
-/**
- * Where synced records go, and how often. The publishable key is meant to be
- * shipped in apps: what it can read or write is decided by the row-level
- * security in supabase/migrations, not by keeping it secret. A service-role
- * key must never appear here.
- */
+/** Where synced records go and how often. The API enforces access checks. */
 
-export const SUPABASE_URL = 'https://xthtcewmrjonzelhvmir.supabase.co';
-export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_eDY-FhmdHNW5BHrwEFYkVA_Y4ASIUOf';
+// Set to the deployed Express API URL before a connected tablet build.
+// The Android emulator can reach a locally running API through 10.0.2.2.
+export const API_BASE_URL = 'http://10.0.2.2:3001';
 
 /** How often the app tries to sync while it is open. */
 export const SYNC_INTERVAL_MS = 2 * 60 * 1000;

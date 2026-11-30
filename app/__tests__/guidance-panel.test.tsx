@@ -149,6 +149,12 @@ describe('GuidancePanel steps', () => {
       '(step 3) how do I multiply?',
     ]);
     expect(events.every(e => e.outcome === 'generated')).toBe(true);
+    await waitUntil(() => expect(has(r.root, 'guidance-flag')).toBe(true));
+    await act(async () => press(r.root, 'guidance-flag'));
+    await waitUntil(async () => expect((await db.execute('SELECT * FROM inaccurate_flags')).rows).toHaveLength(1));
+    const flag = (await db.execute('SELECT * FROM inaccurate_flags')).rows[0];
+    expect(Number(flag.guidance_event_id)).toBe(events[events.length - 1].id);
+    expect(flag.learner_code).toBe('D4');
     db.close();
   });
 });

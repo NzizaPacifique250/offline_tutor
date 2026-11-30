@@ -1,5 +1,5 @@
 export const SETUP_MESSAGE =
-  "The database is missing a part this page needs: run the files in supabase/migrations in the Supabase SQL Editor, in order (the latest is 0006_lesson_updates.sql).";
+  "The API database is not ready. Apply server/sql/001_initial.sql and check the API connection.";
 
 type DbError = { code?: string; message: string } | null;
 type Response = { data: unknown; error: DbError; count?: number | null };

@@ -1,5 +1,5 @@
 /**
- * Lesson updates published from the admin portal (supabase/migrations/0006):
+ * Lesson updates published from the admin portal (server/sql/001_initial):
  * which releases this tablet should install. Pure: no network, no database.
  */
 

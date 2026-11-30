@@ -1,13 +1,13 @@
 /**
  * Signing in, online first and offline after that.
  *
- * Online, the account is checked by Supabase and its profile (role, learner
+ * Online, the account is checked by the server and its profile (role, learner
  * code) is read and kept on the tablet with an offline password hash. With
  * no internet, an account that has signed in on this tablet before is
  * checked against that hash; any other account has to wait for a connection.
  * Creating an account always needs the internet.
  *
- * The remote side is an interface (sync/supabase.ts implements it), so this
+ * The remote side is an interface (sync/api.ts implements it), so this
  * logic is tested without a network.
  */
 
@@ -45,8 +45,8 @@ export function checkNewAccount(email: string, password: string, fullName: strin
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
     return 'Enter a valid email address.';
   }
-  if (password.length < 8) {
-    return 'Use a password of at least 8 characters.';
+  if (password.length < 12) {
+    return 'Use a password of at least 12 characters.';
   }
   return null;
 }

@@ -33,7 +33,7 @@ const ERRORS: Record<string, string> = {
   self: "You cannot change your own role.",
   failed: "The role was not changed. Try again, or check that you are still an admin.",
   "invalid-account": "Enter a name, a valid email address and a role.",
-  "short-password": "The password needs at least 8 characters.",
+  "short-password": "The password needs at least 12 characters.",
   "email-taken": "An account with that email already exists.",
   unreachable: "The account was not created: the server could not be reached. Try again in a minute.",
   "create-failed": "The account was not created. Try again, or check the email address.",
@@ -50,16 +50,16 @@ const EMPTY_BODY: Record<Filter, string> = {
 
 export default async function UsersPage({ searchParams }: Props) {
   const { role: roleParam, notice: noticeCode, error: errorCode, id: changedId, to } = await searchParams;
-  const supabase = await getClient();
+  const api = await getClient();
   // The query starts together with the staff check, not after it.
   // An admin reads every account; a teacher the students in their classes.
   const [{ profile, user }, overview, classes, members, wrongRows] = await Promise.all([
     requireStaff(),
-    rows<OverviewRow>(supabase.from("learner_overview").select("*").order("created_at", { ascending: false })),
-    rows<ClassRow>(supabase.from("classes").select("id, name, teacher_id")),
-    rows<ClassMember>(supabase.from("class_members").select("class_id, student_id")),
+    rows<OverviewRow>(api.from("learner_overview").select("*").order("created_at", { ascending: false })),
+    rows<ClassRow>(api.from("classes").select("id, name, teacher_id")),
+    rows<ClassMember>(api.from("class_members").select("class_id, student_id")),
     rows<ProgressRow>(
-      supabase.from("exercise_progress").select("user_id, exercise_id, wrong, solved, stuck, last_attempt_at").gte("wrong", 1),
+      api.from("exercise_progress").select("user_id, exercise_id, wrong, solved, stuck, last_attempt_at").gte("wrong", 1),
     ),
   ]);
   const struggleOf = struggles(wrongRows.data);

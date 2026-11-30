@@ -37,7 +37,7 @@ const ERRORS: Record<string, string> = {
   invalid: "That request was not valid.",
   "invalid-name": "Enter a name of up to 120 characters.",
   "rename-failed": "The name was not changed. Try again, or check that migration 0004 has been run.",
-  "short-password": "The password needs at least 8 characters.",
+  "short-password": "The password needs at least 12 characters.",
   "password-failed": "The password was not changed. Try again, or check that migration 0004 has been run.",
   "self-delete": "You cannot delete your own account.",
   "delete-admin": "Change this admin to another role before deleting the account.",
@@ -50,27 +50,27 @@ export default async function UserPage({ params, searchParams }: Props) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const { notice: noticeCode, error: errorCode } = await searchParams;
-  const supabase = await getClient();
+  const api = await getClient();
 
   // The queries start together with the staff check, not after it.
   const [{ profile: me, user: meUser }, [overview, attempts, tutor, exercises, members, classes, people, wrongRows]] = await Promise.all([
     requireStaff(),
     Promise.all([
-      rows<OverviewRow>(supabase.from("learner_overview").select("*").eq("user_id", id)),
+      rows<OverviewRow>(api.from("learner_overview").select("*").eq("user_id", id)),
       allRows<Attempt>((from, to) =>
-        supabase.from("attempts").select("*").eq("user_id", id).order("created_at", { ascending: false }).range(from, to),
+        api.from("attempts").select("*").eq("user_id", id).order("created_at", { ascending: false }).range(from, to),
       ),
       rows<GuidanceEvent>(
-        supabase.from("guidance_events").select("*").eq("user_id", id).order("created_at", { ascending: false }).limit(RECENT),
+        api.from("guidance_events").select("*").eq("user_id", id).order("created_at", { ascending: false }).limit(RECENT),
       ),
-      rows<ExerciseProgress>(supabase.from("exercise_progress").select("*").eq("user_id", id)),
+      rows<ExerciseProgress>(api.from("exercise_progress").select("*").eq("user_id", id)),
       // Classes and their members, and who struggles: a student's page names
       // their classes, a teacher's or admin's page lists the classes they teach.
-      rows<ClassMember>(supabase.from("class_members").select("class_id, student_id")),
-      rows<ClassRow>(supabase.from("classes").select("id, name, teacher_id").order("name")),
-      rows<Pick<OverviewRow, "user_id" | "full_name" | "learner_code">>(supabase.from("learner_overview").select("user_id, full_name, learner_code")),
+      rows<ClassMember>(api.from("class_members").select("class_id, student_id")),
+      rows<ClassRow>(api.from("classes").select("id, name, teacher_id").order("name")),
+      rows<Pick<OverviewRow, "user_id" | "full_name" | "learner_code">>(api.from("learner_overview").select("user_id, full_name, learner_code")),
       rows<ProgressRow>(
-        supabase.from("exercise_progress").select("user_id, exercise_id, wrong, solved, stuck, last_attempt_at").gte("wrong", 1),
+        api.from("exercise_progress").select("user_id, exercise_id, wrong, solved, stuck, last_attempt_at").gte("wrong", 1),
       ),
     ]),
   ]);

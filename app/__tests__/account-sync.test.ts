@@ -112,7 +112,7 @@ describe('creating an account', () => {
   it('checks the form before asking the server', async () => {
     const db = await freshDb();
     const auth = fakeAuth();
-    await expect(signUp(db, auth, { email: 'a@b.co', password: 'short', fullName: 'A', requestedRole: 'student' })).rejects.toThrow('at least 8');
+    await expect(signUp(db, auth, { email: 'a@b.co', password: 'short', fullName: 'A', requestedRole: 'student' })).rejects.toThrow('at least 12');
     await expect(signUp(db, auth, { email: 'not-an-email', password: 'long enough', fullName: 'A', requestedRole: 'student' })).rejects.toThrow('valid email');
     await expect(signUp(db, auth, { email: 'a@b.co', password: 'long enough', fullName: ' ', requestedRole: 'student' })).rejects.toThrow('your name');
     expect(auth.calls).toEqual([]);
@@ -186,7 +186,7 @@ describe('sync engine', () => {
     db.close();
   });
 
-  it("sends the account's rows once, mapped to Supabase, and only its own", async () => {
+  it("sends the account's rows once, mapped to the API, and only its own", async () => {
     const db = await freshDb();
     await signIn(db, fakeAuth(), 'aline@example.com', 'correct horse');
     await setSyncEnabled(db, USER, true);
@@ -196,7 +196,7 @@ describe('sync engine', () => {
 
     const [report] = await syncAll(db, remote, device);
     expect(report.error).toBeNull();
-    expect(report.sent).toEqual({ learners: 1, sessions: 1, attempts: 1, reveals: 1, guidance_events: 1 });
+    expect(report.sent).toEqual({ learners: 1, sessions: 1, attempts: 1, reveals: 1, guidance_events: 1, inaccurate_flags: 0 });
     expect(remote.sent.map(s => s.table)).toEqual(['devices', 'learners', 'sessions', 'attempts', 'reveals', 'guidance_events']);
     expect(remote.sent[0].rows[0]).toMatchObject({ id: 'install-1', label: 'Tablet 1A2B', app_version: '1.3.0', last_user: USER });
     const attempt = remote.sent.find(s => s.table === 'attempts')!;
@@ -216,7 +216,7 @@ describe('sync engine', () => {
     remote.sent.length = 0;
     await studyAs(db, CODE);
     const [again] = await syncAll(db, remote, device);
-    expect(again.sent).toEqual({ learners: 1, sessions: 1, attempts: 1, reveals: 1, guidance_events: 1 });
+    expect(again.sent).toEqual({ learners: 1, sessions: 1, attempts: 1, reveals: 1, guidance_events: 1, inaccurate_flags: 0 });
     expect(remote.sent.find(s => s.table === 'attempts')!.rows.map(r => r.local_id)).toEqual([3]);
     db.close();
   });

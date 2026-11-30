@@ -10,7 +10,7 @@ export default async function NoAccessPage() {
   if (!user) redirect("/login");
   if (profile && profile.role !== "student") redirect("/");
 
-  const setupMissing = error?.code === "PGRST205" || error?.code === "42P01";
+  const setupMissing = false;
   return (
     <main className="flex min-h-screen items-center justify-center bg-bg px-4 py-12">
       <div className="w-full max-w-md rounded-xl border border-line bg-surface p-8 shadow-card">

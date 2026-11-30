@@ -17,7 +17,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { AnswerKey } from '../content/types';
-import { recordGuidance, type GuidanceOutcome } from '../guidance/log';
+import { flagGuidance, recordGuidance, type GuidanceOutcome } from '../guidance/log';
 import type { ChatMessage } from '../guidance/prompt';
 import { displayCut, promptTokens } from '../guidance/prompt';
 import { redactAnswer } from '../guidance/redact';
@@ -97,6 +97,9 @@ export function GuidancePanel({
   const [note, setNote] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [guidanceEventId, setGuidanceEventId] = useState<number | null>(null);
+  const [flagged, setFlagged] = useState(false);
+  const [flagError, setFlagError] = useState<string | null>(null);
   const [steps, setSteps] = useState<StepState>(initialSteps());
   const [chunk, setChunk] = useState(1);
   const handled = useRef<number | null>(null);
@@ -135,12 +138,13 @@ export function GuidancePanel({
       firstTokenMs: r?.firstTokenMs ?? null,
       totalMs: r?.totalMs ?? null,
     })
-      .then(id =>
+      .then(id => {
         log(
           'guidance',
           `#${id} ${outcome} "${question.slice(0, 40)}" ${r ? `${r.generatedTokens ?? 0} tok in ${r.totalMs} ms, first ${r.firstTokenMs ?? '-'} ms, prompt ${r.promptTokens ?? '-'} tok (cached ${r.cachedTokens ?? '-'})${r.warmWaitMs > 0 ? `, waited ${r.warmWaitMs} ms for the warm-up` : ''}${r.stoppedByWord ? ', stopped at the next step' : r.stoppedByLimit ? ', stopped at the cap' : ''}` : ''}`,
-        ),
-      )
+        );
+        if (outcome === 'generated' && handled.current === request.id) setGuidanceEventId(id);
+      })
       .catch(e => setSaveError(`Could not save: ${(e as Error).message}`));
   };
 
@@ -151,6 +155,9 @@ export function GuidancePanel({
     setElapsed(0);
     setResult(null);
     setSaveError(null);
+    setGuidanceEventId(null);
+    setFlagged(false);
+    setFlagError(null);
   };
 
   useEffect(() => {
@@ -162,6 +169,9 @@ export function GuidancePanel({
     setText('');
     setSimplerText('');
     setSaveError(null);
+    setGuidanceEventId(null);
+    setFlagged(false);
+    setFlagError(null);
     setSteps(initialSteps());
     if (request.kind === 'declined') {
       setPhase('done');
@@ -244,6 +254,13 @@ export function GuidancePanel({
     runStep(steps, request.question);
   };
 
+  const onFlag = () => {
+    if (guidanceEventId === null || flagged) return;
+    flagGuidance(db, session.learnerCode, guidanceEventId)
+      .then(() => setFlagged(true))
+      .catch(e => setFlagError(`Could not save flag: ${(e as Error).message}`));
+  };
+
   // A simpler explanation of the last step: the turn resumed with a lead-in
   // sentence, ended at the line break; the main explanation stays put.
   const onSimpler = () => {
@@ -319,6 +336,12 @@ export function GuidancePanel({
           {result.outcome === 'generated' ? `Generated ${timing(result)}.` : result.message}
         </Text>
       ) : null}
+      {kind === 'generate' && result?.outcome === 'generated' && guidanceEventId !== null ? (
+        <View style={ui.row}>
+          <Button label={flagged ? 'Response flagged' : 'Flag inaccurate response'} onPress={onFlag} disabled={flagged} testID="guidance-flag" />
+        </View>
+      ) : null}
+      {flagError ? <Text style={[ui.muted, styles.error]}>{flagError}</Text> : null}
       {kind === 'generate' && steps.step > 0 && !isRunning ? (
         <View style={ui.row}>
           {canNextStep(steps) ? <Button label={`Next step (${steps.step + 1})`} primary onPress={onNextStep} testID="guidance-next-step" /> : null}
