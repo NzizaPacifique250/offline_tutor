@@ -44,15 +44,15 @@ type Props = { searchParams: Promise<{ kind?: string }> };
 
 export default async function ActivityPage({ searchParams }: Props) {
   const { kind } = await searchParams;
-  const supabase = await getClient();
+  const api = await getClient();
   // The queries start together with the staff check, not after it.
   const [, sessions, attempts, reveals, guidance, devices] = await Promise.all([
     requireStaff(),
-    rows<Session>(supabase.from("sessions").select("*").order("started_at", { ascending: false }).limit(LIMIT)),
-    rows<Attempt>(supabase.from("attempts").select("*").order("created_at", { ascending: false }).limit(LIMIT)),
-    rows<Reveal>(supabase.from("reveals").select("*").order("created_at", { ascending: false }).limit(LIMIT)),
-    rows<GuidanceEvent>(supabase.from("guidance_events").select("*").order("created_at", { ascending: false }).limit(LIMIT)),
-    rows<Pick<Device, "id" | "label">>(supabase.from("devices").select("id, label")),
+    rows<Session>(api.from("sessions").select("*").order("started_at", { ascending: false }).limit(LIMIT)),
+    rows<Attempt>(api.from("attempts").select("*").order("created_at", { ascending: false }).limit(LIMIT)),
+    rows<Reveal>(api.from("reveals").select("*").order("created_at", { ascending: false }).limit(LIMIT)),
+    rows<GuidanceEvent>(api.from("guidance_events").select("*").order("created_at", { ascending: false }).limit(LIMIT)),
+    rows<Pick<Device, "id" | "label">>(api.from("devices").select("id, label")),
   ]);
   const labelById = new Map(devices.data.map((d) => [d.id, d.label]));
 

@@ -1,36 +1,28 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, apiRequest } from "@/lib/api/client";
 import type { Profile } from "@/lib/types";
 
-// One Supabase client per request, shared by the layout, the page and the
-// session check below.
+// One API client per request, shared by the layout and its pages.
 export const getClient = cache(createClient);
 
-// Who is signed in, read from the session token. getClaims checks the token's
-// signature against the project's public signing key, which the client keeps
-// for the whole server process, so this asks Supabase nothing; every query
-// still sends the token, and the database checks it again under row-level
-// security. A page starts its own queries alongside requireStaff (see the
-// pages' Promise.all), so the profile and the page's data arrive together;
-// for an account that is not staff the redirect wins and the rows, which
-// row-level security has already limited, are thrown away.
+// The API checks the opaque session token against its session table on each
+// request. Every data query is scoped again by role and class membership.
 export const getSession = cache(async () => {
-  const supabase = await getClient();
-  const { data } = await supabase.auth.getClaims();
-  const claims = data?.claims;
-  if (!claims?.sub) return { supabase, user: null, profile: null, error: null };
-  const user = { id: claims.sub, email: typeof claims.email === "string" ? claims.email : "" };
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("id, role, requested_role, full_name, learner_code, created_at")
-    .eq("id", user.id)
-    .maybeSingle();
+  const api = await getClient();
+  if (!api.token) return { api, user: null, profile: null, error: null };
+  const { data: profile, error } = await apiRequest("/auth/profile", api.token);
+  if (error || !profile) return { api, user: null, profile: null, error };
+  const user = { id: profile.userId as string, email: profile.email as string };
   return {
-    supabase,
+    api,
     user,
-    profile: (profile as Profile | null) ?? null,
-    error: error ? { code: error.code, message: error.message } : null,
+    profile: {
+      id: profile.userId, email: profile.email, role: profile.role,
+      requested_role: profile.requestedRole, full_name: profile.fullName,
+      learner_code: profile.learnerCode, created_at: profile.createdAt,
+    } as Profile,
+    error: null,
   };
 });
 

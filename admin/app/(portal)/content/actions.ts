@@ -53,7 +53,7 @@ function publishProblem(error: { code?: string; message: string }): string {
 }
 
 export async function publishRelease(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { api } = await requireAdmin();
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) back({ error: "no-file" });
   if (file.size > MAX_FILE_BYTES) back({ error: "too-large" });
@@ -61,7 +61,7 @@ export async function publishRelease(formData: FormData) {
   const devices = tabletsOf(formData);
   if (!devices) back({ error: "no-tablets" });
 
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from("content_releases")
     .insert({ package_text: await file.text(), notes, devices })
     .select("id")
@@ -75,13 +75,13 @@ export async function publishRelease(formData: FormData) {
 
 // A published file never changes; its notes and its tablets can.
 export async function updateRelease(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { api } = await requireAdmin();
   const id = releaseId(formData);
   const notes = notesOf(formData);
   const devices = tabletsOf(formData);
   if (!devices) back({ error: "no-tablets" });
 
-  const { data, error } = await supabase.from("content_releases").update({ notes, devices }).eq("id", id).select("id");
+  const { data, error } = await api.from("content_releases").update({ notes, devices }).eq("id", id).select("id");
   if (error || !data?.length) {
     console.error("release update failed:", error?.message ?? "no row changed");
     back({ error: "change-failed" });
@@ -92,11 +92,11 @@ export async function updateRelease(formData: FormData) {
 // Withdrawing stops tablets being offered a release; one that installed it
 // keeps it until a newer version comes. Offering it again undoes that.
 export async function setWithdrawn(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { api } = await requireAdmin();
   const id = releaseId(formData);
   const withdraw = formData.get("withdraw") === "yes";
 
-  const { data, error } = await supabase
+  const { data, error } = await api
     .from("content_releases")
     .update({ withdrawn_at: withdraw ? new Date().toISOString() : null })
     .eq("id", id)

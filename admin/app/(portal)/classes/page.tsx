@@ -44,17 +44,17 @@ type Props = { searchParams: Promise<{ notice?: string; error?: string }> };
 
 export default async function ClassesPage({ searchParams }: Props) {
   const { notice: noticeCode, error: errorCode } = await searchParams;
-  const supabase = await getClient();
+  const api = await getClient();
   // What each person can read is decided by the database: an admin every
   // class and account, a teacher their own classes and students.
   const [{ profile }, [classes, members, people, wrongRows]] = await Promise.all([
     requireStaff(),
     Promise.all([
-      rows<ClassRow>(supabase.from("classes").select("*").order("name")),
-      rows<ClassMember>(supabase.from("class_members").select("*")),
-      rows<Person>(supabase.from("learner_overview").select("user_id, full_name, learner_code, role, email")),
+      rows<ClassRow>(api.from("classes").select("*").order("name")),
+      rows<ClassMember>(api.from("class_members").select("*")),
+      rows<Person>(api.from("learner_overview").select("user_id, full_name, learner_code, role, email")),
       rows<ProgressRow>(
-        supabase.from("exercise_progress").select("user_id, exercise_id, wrong, solved, stuck, last_attempt_at").gte("wrong", 1),
+        api.from("exercise_progress").select("user_id, exercise_id, wrong, solved, stuck, last_attempt_at").gte("wrong", 1),
       ),
     ]),
   ]);

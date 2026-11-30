@@ -11,7 +11,7 @@ export default function PortalError({ reset }: { error: Error & { digest?: strin
       title="This page could not load"
       body={
         isAdmin
-          ? "Try again. If it keeps failing, check the connection to Supabase."
+          ? "Try again. If it keeps failing, check the connection to the API."
           : "Try again. If it keeps failing, tell an admin."
       }
     >

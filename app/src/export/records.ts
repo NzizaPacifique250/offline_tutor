@@ -11,7 +11,7 @@
 import type { Executor } from '../learner/store';
 
 /** The tables a research export contains, in the order they are written. */
-export const EXPORT_TABLES = ['learners', 'sessions', 'attempts', 'reveals', 'guidance_events', 'content_version'] as const;
+export const EXPORT_TABLES = ['learners', 'sessions', 'attempts', 'reveals', 'guidance_events', 'inaccurate_flags', 'content_version'] as const;
 
 /** Writes one file into Download/ClevoAI/<folder>/ and resolves the path shown to the teacher. */
 export type ExportWriter = (folder: string, fileName: string, mimeType: string, content: string) => Promise<string>;

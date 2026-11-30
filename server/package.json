@@ -1,0 +1,20 @@
+{
+  "name": "clevo-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.mjs",
+    "migrate": "node src/migrate.mjs",
+    "import": "node src/import.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.1.0",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.7",
+    "supertest": "^7.1.4"
+  }
+}

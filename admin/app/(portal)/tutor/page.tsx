@@ -13,6 +13,8 @@ import { OUTCOMES, type GuidanceEvent } from "@/lib/types";
 import { OUTCOME_META } from "@/lib/ui";
 
 type Row = Pick<GuidanceEvent, "lesson_id" | "outcome" | "first_token_ms" | "total_ms">;
+type Flag = { device_id: string; local_id: number; learner_code: string; reason: string; note: string;
+  created_at: string; question: string; response_text: string; lesson_id: string | null };
 
 function timings(events: Row[]) {
   const first = events.flatMap((e) => (e.first_token_ms === null ? [] : [e.first_token_ms]));
@@ -49,17 +51,18 @@ function TimingCells({ t }: { t: ReturnType<typeof timings> }) {
 const NO_REPLIES = { title: "No generated replies yet", body: "Response times appear after the tutor writes its first answer on a tablet." };
 
 export default async function TutorPage() {
-  const supabase = await getClient();
+  const api = await getClient();
   // The query starts together with the staff check, not after it.
-  const [, events] = await Promise.all([
+  const [, events, flags] = await Promise.all([
     requireStaff(),
     allRows<Row>((from, to) =>
-      supabase
+      api
         .from("guidance_events")
         .select("lesson_id, outcome, first_token_ms, total_ms")
         .order("created_at", { ascending: true })
         .range(from, to),
     ),
+    allRows<Flag>((from, to) => api.from("flagged_responses").select("*").order("created_at", { ascending: false }).range(from, to)),
   ]);
 
   const generated = events.data.filter((e) => e.outcome === "generated");
@@ -79,7 +82,7 @@ export default async function TutorPage() {
       <PageHeader
         title="Tutor"
         description="How long a student waits for the tutor on the tablet. Times use only requests where the tutor wrote an answer."
-        problem={events.problem}
+        problem={events.problem ?? flags.problem}
       />
 
       <div className="grid gap-4 md:gap-6 lg:grid-cols-12">
@@ -150,6 +153,22 @@ export default async function TutorPage() {
             <tr key={id ?? "none"}>
               <Td rowHeader>{lessonTitle(id)}</Td>
               <TimingCells t={t} />
+            </tr>
+          ))}
+        </Table>
+      </Section>
+
+      <Section title="Responses flagged by learners">
+        <Table caption="Generated responses learners flagged as inaccurate" head={["Learner", "Lesson", "Question", "Response", "Reason"]}
+          empty={{ title: "No flagged responses", body: "A learner can flag a generated answer on the tablet, including while offline." }}
+          isEmpty={flags.data.length === 0}>
+          {flags.data.map(flag => (
+            <tr key={`${flag.device_id}-${flag.local_id}`}>
+              <Td rowHeader>{flag.learner_code}</Td>
+              <Td>{lessonTitle(flag.lesson_id)}</Td>
+              <Td>{flag.question.slice(0, 120)}</Td>
+              <Td>{flag.response_text.slice(0, 160)}</Td>
+              <Td>{flag.reason}{flag.note ? `: ${flag.note}` : ""}</Td>
             </tr>
           ))}
         </Table>

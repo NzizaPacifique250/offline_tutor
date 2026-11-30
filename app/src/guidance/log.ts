@@ -28,6 +28,16 @@ export const GUIDANCE_SCHEMA: string[] = [
      created_at       TEXT NOT NULL DEFAULT (datetime('now'))
    )`,
   'CREATE INDEX IF NOT EXISTS idx_guidance_learner ON guidance_events(learner_code, id)',
+  `CREATE TABLE IF NOT EXISTS inaccurate_flags (
+     id                INTEGER PRIMARY KEY AUTOINCREMENT,
+     learner_code      TEXT NOT NULL,
+     guidance_event_id INTEGER NOT NULL UNIQUE,
+     reason            TEXT NOT NULL,
+     note              TEXT NOT NULL DEFAULT '',
+     created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+     FOREIGN KEY (guidance_event_id) REFERENCES guidance_events(id)
+   )`,
+  'CREATE INDEX IF NOT EXISTS idx_flags_learner ON inaccurate_flags(learner_code, id)',
 ];
 
 export async function ensureGuidanceSchema(db: Executor): Promise<void> {
@@ -62,6 +72,19 @@ export async function recordGuidance(db: Executor, e: NewGuidanceEvent): Promise
     [e.learnerCode, e.sessionId, e.lessonId, e.exerciseId, e.question, e.outcome, e.text, e.promptTokens, e.generatedTokens, e.firstTokenMs, e.totalMs],
   );
   return Number(res.insertId);
+}
+
+export async function flagGuidance(db: Executor, learnerCode: string, guidanceEventId: number, reason = 'Inaccurate explanation', note = ''): Promise<number> {
+  if (!Number.isSafeInteger(guidanceEventId) || guidanceEventId <= 0 || !reason.trim() || note.length > 500) {
+    throw new Error('Invalid response flag.');
+  }
+  const event = await db.execute('SELECT id FROM guidance_events WHERE id = ? AND learner_code = ? AND outcome = ?', [guidanceEventId, learnerCode, 'generated']);
+  if (!event.rows.length) throw new Error('Only your generated response can be flagged.');
+  const result = await db.execute(
+    'INSERT INTO inaccurate_flags (learner_code, guidance_event_id, reason, note) VALUES (?, ?, ?, ?)',
+    [learnerCode, guidanceEventId, reason.trim(), note.trim()],
+  );
+  return Number(result.insertId);
 }
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));

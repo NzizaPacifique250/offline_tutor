@@ -8,7 +8,7 @@
  * published from the admin portal (src/updates/) and offers them in a
  * pop-up on the sign-in, learner and topic screens, never mid-lesson. Everything after that is offline reads and writes of that one
  * database; sync (src/sync/) copies the records of accounts that switched it
- * on to Supabase when there is internet, and nothing waits for it. The navigator is React state plus the Android back button; there
+ * on to the server when there is internet, and nothing waits for it. The navigator is React state plus the Android back button; there
  * are no native navigation modules, so the debug APK from P3 runs this code
  * unchanged.
  */
@@ -43,7 +43,7 @@ import { UpdatePrompt, type InstallSummary } from './src/screens/UpdatePrompt';
 import { colors } from './src/screens/ui';
 import { SYNC_INTERVAL_MS, UPDATE_CHECK_MS } from './src/sync/config';
 import { syncAll } from './src/sync/engine';
-import { supabaseAuth, supabaseSync, supabaseUpdates } from './src/sync/supabase';
+import { apiAuth, apiSync, apiUpdates } from './src/sync/api';
 import { ensureUpdatesSchema } from './src/updates/install';
 import { MAX_PACKAGE_BYTES } from './src/updates/packageFile';
 import { describeRelease, type Release } from './src/updates/releases';
@@ -205,7 +205,7 @@ function App(): React.JSX.Element {
         appVersion: `${info.versionName} (${info.versionCode})`,
         content: boot.versions.map(v => `${v.packageId} v${v.version}`).join(', '),
       };
-      for (const r of await syncAll(db, supabaseSync, device)) {
+      for (const r of await syncAll(db, apiSync, device)) {
         const sent = Object.entries(r.sent)
           .map(([table, n]) => `${n} ${table}`)
           .join(', ');
@@ -246,7 +246,7 @@ function App(): React.JSX.Element {
     }
     checking.current = true;
     try {
-      const pending = await checkForUpdates(supabaseUpdates, boot.versions, deviceInfo().installId);
+      const pending = await checkForUpdates(apiUpdates, boot.versions, deviceInfo().installId);
       setUpdates(pending);
       if (pending.length) {
         log('updates', `available: ${pending.map(r => `${r.packageId} v${r.version}`).join(', ')}`);
@@ -273,7 +273,7 @@ function App(): React.JSX.Element {
   const installUpdates = useCallback(
     async (releases: Release[]): Promise<InstallSummary> => {
       const versionsBefore = boot.status === 'ready' ? boot.versions : [];
-      const results = await installReleases(db, supabaseUpdates, releases);
+      const results = await installReleases(db, apiUpdates, releases);
       const summary: InstallSummary = { installed: [], problems: [] };
       for (const { release, outcome, problem } of results) {
         const before = versionsBefore.find(v => v.packageId === release.packageId)?.version;
@@ -388,7 +388,7 @@ function App(): React.JSX.Element {
     body = (
       <AccountScreen
         db={db}
-        remote={supabaseAuth}
+        remote={apiAuth}
         contentLine={boot.line}
         onSignedIn={signedIn}
         onWithoutAccount={() => push({ name: 'learner' })}

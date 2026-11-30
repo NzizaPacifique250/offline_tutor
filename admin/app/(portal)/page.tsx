@@ -17,7 +17,7 @@ import { OUTCOMES, type Device, type Profile } from "@/lib/types";
 import { OUTCOME_META } from "@/lib/ui";
 
 export default async function OverviewPage() {
-  const supabase = await getClient();
+  const api = await getClient();
   const since = daysAgoIso(7);
   const head = { count: "exact", head: true } as const;
 
@@ -28,25 +28,25 @@ export default async function OverviewPage() {
     requireStaff(),
     Promise.all([
       rows<Pick<Profile, "id" | "full_name" | "learner_code" | "role" | "requested_role">>(
-        supabase.from("profiles").select("id, full_name, learner_code, role, requested_role"),
+        api.from("profiles").select("id, full_name, learner_code, role, requested_role"),
       ),
-      rows<Device>(supabase.from("devices").select("*").order("last_sync_at", { ascending: false })),
-      count(supabase.from("attempts").select("*", head)),
-      count(supabase.from("attempts").select("*", head).eq("verdict", "correct")),
-      count(supabase.from("attempts").select("*", head).gte("created_at", since)),
-      count(supabase.from("guidance_events").select("*", head).gte("created_at", since)),
-      count(supabase.from("sessions").select("*", head).gte("started_at", since)),
+      rows<Device>(api.from("devices").select("*").order("last_sync_at", { ascending: false })),
+      count(api.from("attempts").select("*", head)),
+      count(api.from("attempts").select("*", head).eq("verdict", "correct")),
+      count(api.from("attempts").select("*", head).gte("created_at", since)),
+      count(api.from("guidance_events").select("*", head).gte("created_at", since)),
+      count(api.from("sessions").select("*", head).gte("started_at", since)),
       allRows<{ created_at: string }>(
         (from, to) =>
-          supabase.from("attempts").select("created_at").gte("created_at", since).order("created_at").range(from, to),
+          api.from("attempts").select("created_at").gte("created_at", since).order("created_at").range(from, to),
         5,
       ),
-      allRows<{ outcome: string }>((from, to) => supabase.from("guidance_events").select("outcome").order("created_at").order("device_id").order("local_id").range(from, to)),
+      allRows<{ outcome: string }>((from, to) => api.from("guidance_events").select("outcome").order("created_at").order("device_id").order("local_id").range(from, to)),
       // Every exercise answered wrongly at least once, solved since or not.
       rows<ProgressRow>(
-        supabase.from("exercise_progress").select("user_id, exercise_id, wrong, solved, stuck, last_attempt_at").gte("wrong", 1),
+        api.from("exercise_progress").select("user_id, exercise_id, wrong, solved, stuck, last_attempt_at").gte("wrong", 1),
       ),
-      count(supabase.from("classes").select("*", head)),
+      count(api.from("classes").select("*", head)),
     ]),
   ]);
   const isAdmin = me.role === "admin";
