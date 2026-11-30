@@ -1,8 +1,6 @@
 /** Where synced records go and how often. The API enforces access checks. */
 
-// Set to the deployed Express API URL before a connected tablet build.
-// The Android emulator can reach a locally running API through 10.0.2.2.
-export const API_BASE_URL = 'http://10.0.2.2:3001';
+export const API_BASE_URL = 'https://offline-tutor.onrender.com';
 
 /** How often the app tries to sync while it is open. */
 export const SYNC_INTERVAL_MS = 2 * 60 * 1000;
