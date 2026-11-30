@@ -7,6 +7,8 @@
 **Offline-First Intelligent Tutoring Platform: Enabling Resilient Academic Support**
 
 **Repository:** [github.com/NzizaPacifique250/offline_tutor](https://github.com/NzizaPacifique250/offline_tutor)
+
+**Deployed Express/PostgreSQL code:** [backend-express-migration branch](https://github.com/NzizaPacifique250/offline_tutor/tree/backend-express-migration)
 **Student:** Nziza Aime Pacifique · **Target device:** ATMPC IT-801B Android tablet · **Pilot:** Rwanda REB Senior Six Advanced Mathematics
 
 ## Final submission
@@ -76,21 +78,20 @@ offline_tutor/
 │   │   ├── screens/            screens and UI components (layout and events only)
 │   │   ├── sharing/            progress files passed between tablets
 │   │   ├── study/              practice rules: hint order, solution gate, feedback
-│   │   ├── sync/               sync to Supabase and its settings
+│   │   ├── sync/               optional sync to the Express API and its settings
 │   │   ├── teacher/            teacher PIN and class progress
 │   │   └── updates/            lesson updates: release files checked, offered and installed
-│   ├── __tests__/              Jest suites: 306 tests, plus a live Supabase suite on demand
+│   ├── __tests__/              Jest suites for offline and connected behaviour
 │   ├── jest/                   test helpers: real SQLite (sql.js), native mocks, waitUntil
 │   ├── android/                Android project; Kotlin device module in app/src/main/java/rw/offlinetutor/device/
 │   └── scripts/                build and install, tablet UI driver (ui.py), offline test, demo recording
 ├── admin/                      web portal for teachers and admins (Next.js 16)
 │   ├── app/                    pages: sign-in, overview, users, classes, tablets, content
 │   │                           (lesson releases), activity, tutor performance
-│   ├── components/, lib/       shared UI; Supabase clients, queries and statistics
+│   ├── components/, lib/       shared UI; Express API client, queries and statistics
 │   └── proxy.ts                sends signed-out visitors to the sign-in page
-├── supabase/
-│   ├── migrations/             tables, row-level security and roles, run in the SQL Editor
-│   └── tests/                  row-level security checks on an in-process Postgres (PGlite)
+├── server/                    Express API, PostgreSQL schema, tests and one-time import tool
+├── supabase/                  legacy migration files retained for historical reference
 ├── curriculum/rw_s6_mathematics/packages/
 │                               one package per unit: u1, u4, u5, u9 (lessons, exercises, hints, keys)
 ├── tools/                      Python: SymPy grader, package validator, release exporter,
@@ -104,8 +105,7 @@ offline_tutor/
 
 The repository has five parts: `tools/` and `bench/` (Python, run on the
 laptop), `curriculum/` (the curriculum packages), `app/` (the React Native
-application for the tablet), `supabase/` (the online database the tablets
-sync to, with its security rules and their tests) and `admin/` (the web
+application for the tablet), `server/` (the optional Express/PostgreSQL service) and `admin/` (the web
 portal for teachers and admins). Everything was developed on Linux; the
 commands below assume a Linux or macOS shell.
 
@@ -132,7 +132,9 @@ python3 -m venv .venv
 .venv/bin/pip install -r tools/requirements.txt
 
 # Application
-cd app && npm install && cd ..
+cd app && npm ci && cd ..
+cd server && npm ci && cd ..
+cd admin && npm ci && cd ..
 ```
 
 ### 2. Check that the tools work
@@ -142,13 +144,11 @@ cd app && npm install && cd ..
 for u in u1 u4 u5 u9; do ./.venv/bin/python tools/validate_package.py curriculum/rw_s6_mathematics/packages/$u; done
 cd app && scripts/sync_content.sh && scripts/sync_katex_assets.sh   # generated inputs the tests need
 npm test && npm run typecheck && npm run lint && cd ..
-cd supabase/tests && npm install && npm test && cd ../..       # row-level security checks (PGlite)
-cd admin && npm ci && npm run lint && npm run build && cd ..    # the admin portal
+cd server && npm test && cd ..                               # API tests with PGlite
+cd admin && npm run lint && npm run typecheck && npm run build && cd ..
 ```
 
-The grader and validator should end with `[ok]` lines, and the app should
-pass 306 tests in 15 suites with no type or lint errors (a 16th suite, the
-live Supabase test, runs only with `SUPABASE_LIVE=1`).
+The grader and validator should end with `[ok]` lines. The app, API and portal checks should pass; test totals may change as the code evolves.
 
 ### 3. Get the model onto the tablet
 
@@ -184,18 +184,32 @@ The release build can sync for accounts that switch it on; for the study,
 build with `./gradlew :app:assembleRelease -PofflineOnly`, which removes the
 INTERNET permission.
 
-### 4a. Accounts, sync and the admin portal
+### 4a. Run the optional connected service and admin portal
 
-Run the six SQL files in `supabase/migrations/`, in order and once each, in the Supabase SQL Editor,
-switch off email confirmation, make the first admin, then start the portal:
+Create an empty PostgreSQL database locally or on Render. From `server/`, set `DATABASE_URL` in your shell to its PostgreSQL connection URL (see `server/.env.example`; the server does not automatically load that file). Never commit a real URL or password. Then run:
 
 ```bash
-cd admin && cp .env.example .env.local    # then put the project URL and publishable key in it
-npm ci && npm run dev                     # http://localhost:3000
+cd server
+npm ci
+npm run migrate
+npm test
+npm start                         # listens on PORT or 3001
+# in another terminal: curl http://127.0.0.1:3001/health
 ```
 
-The steps, the security model and how it was tested are in
-[docs/ACCOUNTS_AND_SYNC.md](docs/ACCOUNTS_AND_SYNC.md).
+The health response should be `{"ok":true}` when the database is reachable. For the portal:
+
+```bash
+cd admin
+npm ci
+cp .env.example .env.local
+# set CLEVO_API_URL=http://127.0.0.1:3001 in .env.local
+npm run dev                       # http://localhost:3000
+```
+
+`CLEVO_API_URL` is read by the portal server. Do not set the portal's old `SUPABASE_*` variables for this branch. The tablet's connected build uses `API_BASE_URL` in `app/src/sync/config.ts`: use `http://10.0.2.2:3001` for the Android emulator, or an HTTPS URL reachable by a physical tablet. The offline tutoring path works without this service. Account sign-in requires an account in the new database; old accounts do not appear automatically. For the one-time migration of existing accounts and study data, see [server/README.md](server/README.md). That procedure requires a source backup and an empty target database.
+
+**Hosted deployment:** The API is at [offline-tutor.onrender.com](https://offline-tutor.onrender.com/health) and the portal is at [offline-tutor-admin.vercel.app](https://offline-tutor-admin.vercel.app/). Deploy the `backend-express-migration` branch on both services. On Render, set root directory `server`, build command `npm ci`, start command `npm run migrate && npm start`, health path `/health`, and `DATABASE_URL` to the Render PostgreSQL **internal** URL. Keep the web service in the same region as the database. On Vercel, set `CLEVO_API_URL=https://offline-tutor.onrender.com` for Production and redeploy. The admin portal's production branch must also be `backend-express-migration` until the migration is merged into `main`. A ready deployment and an HTTP 200 health check do not prove that accounts were imported or that a tablet has completed a live sync.
 
 ### 5. Reproduce the benchmark (optional)
 
@@ -289,7 +303,7 @@ no network. The plan, from the state today to the school pilot:
 
 ## Current status
 
-**Clevo AI 1.5.0: four units, an on-device tutor, teacher tools with class progress and research export, personal accounts that sign in offline, sync to Supabase when there is internet, a web admin portal, and lesson updates published from the portal.** The offline study build (`-PofflineOnly`, as 1.2.2) passed the proposal's 180-attempt offline test with 178 passes. See [docs/RELEASE_V1.md](docs/RELEASE_V1.md) and [docs/ACCOUNTS_AND_SYNC.md](docs/ACCOUNTS_AND_SYNC.md). Testing with students waits for teacher review of the content and the institutional approvals.
+**Clevo AI has four offline curriculum units, an on-device tutor, teacher tools, optional accounts and sync through the Express/PostgreSQL API, a web portal, and lesson updates.** The offline study build (`-PofflineOnly`, as 1.2.2) passed the proposal's 180-attempt offline test with 178 passes. See [docs/RELEASE_V1.md](docs/RELEASE_V1.md) and [docs/ACCOUNTS_AND_SYNC.md](docs/ACCOUNTS_AND_SYNC.md). Testing with students waits for teacher review of the content and the institutional approvals.
 
 The pilot scope is fixed: Rwanda REB curriculum, Senior Six Advanced
 Mathematics, four pilot units, an ATMPC IT-801B Android tablet, React Native
