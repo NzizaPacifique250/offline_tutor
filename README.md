@@ -11,33 +11,19 @@
 **Deployed Express/PostgreSQL code:** [backend-express-migration branch](https://github.com/NzizaPacifique250/offline_tutor/tree/backend-express-migration)
 **Student:** Nziza Aime Pacifique · **Target device:** ATMPC IT-801B Android tablet · **Pilot:** Rwanda REB Senior Six Advanced Mathematics
 
-## Final submission
+## Final capstone submission
 
-- **Walkthrough video (10 minutes, narrated):** [youtu.be/VVfRPJn8KC4](https://youtu.be/VVfRPJn8KC4).
-  It shows the core features on the tablet with no internet, accounts and
-  sync, the admin and teacher portals, lessons published from the portal,
-  then testing, performance and compatibility. The video file is also in
-  the submission ZIP.
-- **Technical report (PDF, 5 pages):** [docs/report/Technical_Report.pdf](docs/report/Technical_Report.pdf):
-  scope against the proposal, how the product works, testing and results,
-  performance and compatibility, code quality.
-- **Installable app:** Clevo AI release 1.5.0 (build 10) in two builds, both
-  in the submission ZIP and not in Git: `ClevoAI-1.5.0-offline.apk`, the study build with no
-  internet permission (SHA-256 `5b15ea5a…6583187b`), and `ClevoAI-1.5.0.apk`, the
-  connected build with accounts, sync and lesson updates (SHA-256
-  `60639bff…e8e6d0eb`); the full checksums are in the release notes. Install either by hand with
-  [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md), or build them as
-  described below.
-- **Teacher tools PIN: 4821.** On the tablet, **Teacher tools (PIN)** opens
-  class progress (tracked on the tablet, with no internet), the tutor model's
-  installation, research export and lesson import from a file. An approved
-  teacher or admin account opens them without the PIN.
+The graded submission is a single PDF report, submitted separately. It links to this accessible repository and to the `backend-express-migration` branch used by the deployed connected prototype. This README provides the dependency, build, test and deployment steps for moderators. The student and supervisor signature lines in the report must be signed before submission.
+
+The earlier [narrated walkthrough](https://youtu.be/VVfRPJn8KC4) and [five-page technical report](docs/report/Technical_Report.pdf) describe the October offline release; they predate the Express/PostgreSQL migration. They are supporting history, not the final graded PDF or evidence of migrated account data. The October installable APKs are described in [the installation guide](docs/INSTALLATION_GUIDE.md). For the current connected tablet build, follow the build steps below.
+
+**Teacher tools PIN: 4821.** On the tablet, **Teacher tools (PIN)** opens local class progress, model installation, research export and lesson import. An approved teacher or admin account can also open those tools.
 
 ## Overview
 
-This capstone project proposes an edge-computing tutoring platform that provides personalized, AI-driven academic support without requiring continuous internet connectivity. It is intended to support students in low-connectivity environments by running a language model locally on their device and storing essential curriculum resources and learning data offline.
+This capstone project implements an edge-computing tutoring platform that provides personalized, AI-driven academic support without requiring continuous internet connectivity. It is intended to support students in low-connectivity environments by running a language model locally on their device and storing essential curriculum resources and learning data offline.
 
-The capstone will begin as a focused prototype for **one high-school grade and one subject**. After implementation and evaluation, the platform can be expanded to support additional grades and subjects through modular curriculum packages.
+The prototype focuses on **Senior Six Advanced Mathematics**. Future work can expand its modular curriculum packages to additional grades and subjects after teacher review and evaluation.
 
 ## Problem statement
 
@@ -350,7 +336,7 @@ across restarts, and equations render offline.
 
 ## Documentation
 
-- [Technical report (PDF)](docs/report/Technical_Report.pdf), built from [its HTML source](docs/report/technical-report.html) by `docs/report/build.sh`
+- [Earlier technical report (PDF)](docs/report/Technical_Report.pdf), built from [its HTML source](docs/report/technical-report.html) by `docs/report/build.sh`
 - [Release notes and the readiness run](docs/RELEASE_V1.md)
 - [Offline reliability test: protocol and results, 178 of 180](docs/evidence/offline-test-2026-10-28/)
 - [Lesson updates on the tablet: the pop-up, the offline import, and the portal](docs/evidence/lesson-updates-2026-10-29/)
